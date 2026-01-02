@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>iPad PIN Simulator</title>
+
+<style>
+:root {
+  --bg:#0b1220;
+  --panel:#121b2f;
+  --text:#eef2ff;
+  --muted:#9fb0ff;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at top, #1d2c5a, var(--bg));
+  color: var(--text);
+}
+
+.frame {
+  width: min(420px, 92vw);
+  aspect-ratio: 3 / 4.3;
+  border-radius: 28px;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+  box-shadow: 0 30px 60px rgba(0,0,0,.45);
+}
+
+.screen {
+  height: 100%;
+  border-radius: 20px;
+  background: rgba(10,16,32,.65);
+  border: 1px solid rgba(255,255,255,.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  position: relative;
+}
+
+.topbar {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  opacity: .85;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.subtitle {
+  font-size: 13px;
+  opacity: .7;
+  margin-top: -6px;
+}
+
+.dots {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.6);
+}
+
+.dot.filled {
+  background: white;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 320px;
+}
+
+.key {
+  padding: 16px 0;
+  font-size: 22px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.12);
+  color: white;
+  cursor: pointer;
+}
+
+.key:active {
+  background: rgba(255,255,255,.22);
+  transform: scale(.98);
+}
+
+.actions {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 320px;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.action-btn {
+  background: none;
+  border: none;
+  color: white;
+  opacity: .85;
+  cursor: pointer;
+}
+
+.status {
+  height: 18px;
+  font-size: 13px;
+  color: #ffd166;
+}
+
+.unlocked {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: rgba(10,16,32,.95);
+  border-radius: 20px;
+}
+
+.unlocked.show {
+  display: flex;
+}
+
+.unlocked span {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="frame">
+  <div class="screen" id="screen">
+    <div class="topbar">
+      <span id="time">9:41</span>
+      <span>📶 ▮▮▮ 🔋</span>
+    </div>
+
+    <div class="title">Enter Passcode</div>
+    <div class="subtitle">PIN required to unlock</div>
+
+    <div class="dots">
+      <div class="dot" id="d0"></div>
+      <div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div>
+      <div class="dot" id="d3"></div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <div class="keypad" id="keypad"></div>
+
+    <div class="actions">
+      <button class="action-btn" onclick="clearPin()">Clear</button>
+      <button class="action-btn" onclick="deletePin()">Delete</button>
+    </div>
+
+    <div class="unlocked" id="unlocked">
+      <span>Unlocked ✅</span>
+      <button class="action-btn" onclick="resetLock()">Lock again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   CONFIG – PIN IS SET HERE
+   =========================== */
+const CORRECT_PIN = "1234";
+
+/* ===========================
+   STATE
+   =========================== */
+let pin = "";
+
+/* ===========================
+   FUNCTIONS
+   =========================== */
+function updateDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById("d" + i).classList.toggle("filled", i < pin.length);
+  }
+}
+
+function setStatus(msg = "") {
+  document.getElementById("status").textContent = msg;
+}
+
+function handleDigit(d) {
+  if (pin.length >= 4) return;
+  pin += d;
+  updateDots();
+  setStatus("");
+
+  if (pin.length === 4) {
+    if (pin === CORRECT_PIN) {
+      document.getElementById("unlocked").classList.add("show");
+    } else {
+      setStatus("Incorrect passcode");
+      pin = "";
+      updateDots();
+    }
+  }
+}
+
+function clearPin() {
+  pin = "";
+  updateDots();
+  setStatus("");
+}
+
+function deletePin() {
+  pin = pin.slice(0, -1);
+  updateDots();
+}
+
+function resetLock() {
+  document.getElementById("unlocked").classList.remove("show");
+  clearPin();
+}
+
+/* ===========================
+   BUILD KEYPAD
+   =========================== */
+const keypad = document.getElementById("keypad");
+["1","2","3","4","5","6","7","8","9","","0",""].forEach(k => {
+  const btn = document.createElement("button");
+  btn.className = "key";
+  btn.textContent = k;
+  if (!k) btn.style.visibility = "hidden";
+  btn.onclick = () => handleDigit(k);
+  keypad.appendChild(btn);
+});
+
+/* ===========================
+   TIME DISPLAY
+   =========================== */
+function updateTime() {
+  const now = new Date();
+  let h = now.getHours();
+  const m = String(now.getMinutes()).padStart(2, "0");
+  h = ((h + 11) % 12) + 1;
+  document.getElementById("time").textContent = `${h}:${m}`;
+}
+updateTime();
+setInterval(updateTime, 15000);
+</script>
+
+</body>
+</html>
